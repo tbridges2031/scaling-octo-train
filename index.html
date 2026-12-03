@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aussie Weather</title>
+    <!-- Lucide Icons for clean, modern iconography -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+        
+        * { 
+            box-sizing: border-box; 
+            margin: 0; 
+            padding: 0; 
+        }
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            overflow: hidden;
+        }
+        
+        /* Glassmorphism Card Style */
+        .weather-app {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 30px;
+            padding: 40px;
+            width: 380px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+        
+        .header {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .header i[data-lucide="map-pin"] {
+            margin-right: 8px;
+            opacity: 0.9;
+        }
+        
+        select {
+            background: transparent;
+            color: #fff;
+            border: none;
+            font-size: 1.3rem;
+            font-weight: 600;
+            font-family: inherit;
+            outline: none;
+            cursor: pointer;
+            text-align: center;
+            padding-right: 5px;
+        }
+        
+        select option {
+            background: #2a5298;
+            color: white;
+        }
+
+        .loader {
+            position: absolute;
+            right: 0;
+            border: 3px solid rgba(255, 255, 255, 0.2);
+            border-top: 3px solid #fff;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .main-weather {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+        
+        .temperature {
+            font-size: 4.5rem;
+            font-weight: 300;
+            line-height: 1;
+            margin: 20px 0 5px 0;
+            display: flex;
+            text-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        
+        .temp-unit {
+            font-size: 1.5rem;
+            font-weight: 400;
+            margin-top: 10px;
+            opacity: 0.8;
+        }
+        
+        .time-label {
+            opacity: 0.7;
+            font-size: 0.85rem;
+            letter-spacing: 0.5px;
+            margin-top: 5px;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            width: 100%;
+            text-align: center;
+        }
+        
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.15);
+            padding: 15px 5px;
+            border-radius: 20px;
+            transition: transform 0.2s ease;
+        }
+        
+        .stat-item:hover {
+            transform: translateY(-3px);
+        }
+        
+        .stat-item i {
+            margin-bottom: 10px;
+            opacity: 0.85;
+        }
+        
+        .stat-value {
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin-bottom: 3px;
+        }
+        
+        .stat-label {
+            font-size: 0.7rem;
+            opacity: 0.7;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="weather-app">
+        <div class="header">
+            <i data-lucide="map-pin"></i>
+            <select id="city-select">
+                <option value="Sydney">Sydney</option>
+                <option value="Melbourne">Melbourne</option>
+                <option value="Brisbane">Brisbane</option>
+                <option value="Perth">Perth</option>
+                <option value="Adelaide">Adelaide</option>
+                <option value="Hobart">Hobart</option>
+            </select>
+            <div class="loader" id="loader"></div>
+        </div>
+        
+        <div class="main-weather">
+            <i data-lucide="cloud-sun" width="64" height="64" stroke-width="1.5"></i>
+            <div class="temperature">
+                <span id="temp-val">--</span>
+                <span class="temp-unit">°C</span>
+            </div>
+            <div class="time-label" id="time-val">Fetching live data...</div>
+        </div>
+        
+        <div class="stats-grid">
+            <div class="stat-item">
+                <i data-lucide="droplets"></i>
+                <span class="stat-value" id="hum-val">--%</span>
+                <span class="stat-label">Humidity</span>
+            </div>
+            <div class="stat-item">
+                <i data-lucide="wind"></i>
+                <span class="stat-value" id="wind-spd-val">--</span>
+                <span class="stat-label">km/h</span>
+            </div>
+            <div class="stat-item">
+                <i data-lucide="compass"></i>
+                <span class="stat-value" id="wind-dir-val">--</span>
+                <span class="stat-label">Wind Dir</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+        
+        const cities = {
+            "Sydney": { lat: -33.8688, lon: 151.2093 },
+            "Melbourne": { lat: -37.8136, lon: 144.9631 },
+            "Brisbane": { lat: -27.4698, lon: 153.0251 },
+            "Perth": { lat: -31.9505, lon: 115.8605 },
+            "Adelaide": { lat: -34.9285, lon: 138.6007 },
+            "Hobart": { lat: -42.8821, lon: 147.3272 }
+        };
+
+        const citySelect = document.getElementById('city-select');
+        const loader = document.getElementById('loader');
+        
+        function getWindDirection(degree) {
+            if (degree == null) return '--';
+            const directions = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+            const index = Math.round(degree / 45) % 8;
+            return directions[index];
+        }
+
+        async function fetchWeather(city) {
+            const { lat, lon } = cities[city];
+            
+            // Updated to the stable /forecast endpoint
+            const targetUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m&timezone=auto`;
+            
+            loader.style.display = 'block';
+            
+            try {
+                const response = await fetch(targetUrl);
+                if (!response.ok) throw new Error('Network error');
+                
+                const data = await response.json();
+                updateUI(data.current);
+                
+            } catch (error) {
+                console.error("Error fetching data:", error);
+                document.getElementById('time-val').innerText = "Oops, couldn't reach the weather API.";
+            } finally {
+                loader.style.display = 'none';
+            }
+        }
+        
+        function updateUI(current) {
+            // Using loose inequality (!= null) to safely handle 0 or undefined values
+            document.getElementById('temp-val').innerText = current.temperature_2m != null ? Math.round(current.temperature_2m) : '--';
+            document.getElementById('hum-val').innerText = current.relative_humidity_2m != null ? current.relative_humidity_2m + '%' : '--%';
+            document.getElementById('wind-spd-val').innerText = current.wind_speed_10m != null ? Math.round(current.wind_speed_10m) : '--';
+            document.getElementById('wind-dir-val').innerText = current.wind_direction_10m != null ? getWindDirection(current.wind_direction_10m) : '--';
+            
+            if (current.time) {
+               const date = new Date(current.time);
+               const timeString = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+               document.getElementById('time-val').innerText = `Updated: ${timeString}`;
+            }
+        }
+
+        citySelect.addEventListener('change', (e) => {
+            fetchWeather(e.target.value);
+        });
+
+        fetchWeather(citySelect.value);
+    </script>
+</body>
+</html>
